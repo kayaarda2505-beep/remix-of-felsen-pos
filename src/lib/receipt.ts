@@ -2,6 +2,7 @@ import type { ReceiptPayload, PrinterConfig } from "./printer-bridge";
 import { printReceipt, getAgentPrinters } from "./printer-bridge";
 import { supabase } from "@/integrations/supabase/client";
 import { DELIVERY_ITEMS } from "./delivery-menu";
+import { formatScheduledTime } from "./scheduled-time";
 
 export type ReceiptItem = {
   product_name: string;
@@ -294,7 +295,7 @@ export function buildBill(opts: {
   });
   if (!opts.compact) lines.push({ text: "", align: "center" });
   if (opts.scheduledFor?.trim()) {
-    lines.push({ text: `GEPLANT: ${opts.scheduledFor.trim()}`, align: "center", bold: true, size: "double-h" });
+    lines.push({ text: `GEPLANT: ${formatScheduledTime(opts.scheduledFor)}`, align: "center", bold: true, size: "double-h" });
   }
   if (opts.deliveryRecipient) {
     const recipient = opts.deliveryRecipient;

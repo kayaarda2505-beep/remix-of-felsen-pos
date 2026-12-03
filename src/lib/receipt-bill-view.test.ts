@@ -24,6 +24,11 @@ describe("Kundenquittung Positionen", () => {
 import { buildBill } from "./receipt";
 
 describe("Kundenquittung Layout", () => {
+  it("druckt die geplanten 18:00 ohne Stundenverschiebung", () => {
+    const result = buildBill({ tableName: "Lieferung", total: 184, items: [], scheduledFor: "2026-12-03T18:00" });
+    const planned = result.lines.find((line) => "text" in line && line.text?.startsWith("GEPLANT:"));
+    expect(planned && "text" in planned ? planned.text : undefined).toBe("GEPLANT: 03.12., 18:00");
+  });
   const bill = () =>
     buildBill({
       tableName: "Lieferung",

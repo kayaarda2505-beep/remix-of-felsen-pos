@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { formatScheduledTime } from "@/lib/scheduled-time";
 
 const ItemSchema = z.object({
   product_id: z.string().min(1).max(64).optional(),
@@ -293,15 +294,7 @@ function normalizePayload(body: any) {
 const SCHED_KEYS = ["scheduled_for", "scheduledFor", "scheduled_at", "scheduledAt", "scheduled_time", "scheduledTime", "delivery_time", "deliveryTime", "pickup_time", "pickupTime", "desired_time", "desiredTime", "requested_time", "requestedTime", "preferred_time", "preferredTime", "wish_time", "wishTime", "delivery_at", "deliveryAt", "pickup_at", "pickupAt", "lieferzeit", "abholzeit", "wunschzeit", "time", "uhrzeit", "zeit"];
 const SCHED_DATE_KEYS = ["scheduled_date", "scheduledDate", "delivery_date", "deliveryDate", "pickup_date", "pickupDate", "date", "datum"];
 function fmtSchedule(raw: string): string {
-  const v = raw.trim();
-  if (/^(asap|sofort|so schnell wie möglich|now)$/i.test(v)) return "";
-  if (/^\d{4}-\d{2}-\d{2}T/.test(v)) {
-    const d = new Date(v);
-    if (!isNaN(d.getTime())) {
-      return new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d);
-    }
-  }
-  return v.slice(0, 80);
+  return formatScheduledTime(raw);
 }
 function pickSchedule(body: any): string | null {
   const srcs = [body, body?.delivery, body?.schedule, body?.customer].filter((o) => o && typeof o === "object");
