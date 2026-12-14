@@ -34,6 +34,7 @@ import { printBill, routeForCategory, routeForItem, hasPrinterType } from "@/lib
 import { SpotifyBarSpeakerProvider } from "@/components/SpotifyBarSpeaker";
 import { UrgentAlertOverlay, pushUrgentAlert, playUrgentRing } from "@/components/UrgentAlert";
 import { StationPrintHub } from "@/components/StationPrintHub";
+import { SumupReceiptHub } from "@/components/SumupReceiptHub";
 import { WebOrderAlert } from "@/components/WebOrderAlert";
 import { ReservationAlert } from "@/components/ReservationAlert";
 import { IncomingCallAlert } from "@/components/IncomingCallAlert";
@@ -564,6 +565,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <SpotifyBarSpeakerProvider>
     <UrgentAlertOverlay />
     <StationPrintHub />
+    <SumupReceiptHub />
     {!operatorStationKey && <WebOrderAlert />}
     {!operatorStationKey && <ReservationAlert />}
     {!operatorStationKey && <IncomingCallAlert />}

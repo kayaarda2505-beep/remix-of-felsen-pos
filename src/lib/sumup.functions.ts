@@ -1,6 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  SUMUP_PRINT_WINDOW_MS,
+  cardReceiptFromSumup,
+  freshSumupPayments,
+  type SumupPayment,
+} from "@/lib/sumup-payments";
 
 const SUMUP_BASE = "https://api.sumup.com";
 
@@ -161,4 +167,61 @@ export const sumupGetTransactionStatus = createServerFn({ method: "POST" })
       timestamp: (tx?.timestamp ?? tx?.transaction_timestamp) as string | undefined,
       merchantCode: (tx?.merchant_code ?? undefined) as string | undefined,
     };
+  });
+
+async function assertStaff(context: { supabase: any; userId: string }) {
+  const { data, error } = await context.supabase.rpc("is_staff", { _user_id: context.userId });
+  if (error || data !== true) throw new Error("Kein Zugriff");
+}
+
+function getReadConfig() {
+  const apiKey = process.env.SUMUP_API_KEY;
+  const merchantCode = process.env.SUMUP_MERCHANT_CODE;
+  if (!apiKey) throw new Error("SUMUP_API_KEY ist nicht konfiguriert");
+  if (!merchantCode) throw new Error("SUMUP_MERCHANT_CODE ist nicht konfiguriert");
+  return { apiKey, merchantCode };
+}
+
+/** Frische, erfolgreiche SumUp-Zahlungen (Tap to Pay, Kartenleser) für den automatischen Belegdruck. */
+export const sumupRecentPayments = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertStaff(context);
+    const { apiKey, merchantCode } = getReadConfig();
+    const now = new Date();
+    const oldest = new Date(now.getTime() - SUMUP_PRINT_WINDOW_MS).toISOString();
+    const url =
+      `${SUMUP_BASE}/v2.1/merchants/${merchantCode}/transactions/history` +
+      `?limit=30&order=descending&statuses[]=SUCCESSFUL&oldest_time=${encodeURIComponent(oldest)}`;
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
+    if (!res.ok) {
+      console.error("SumUp history failed", res.status, (await res.text()).slice(0, 300));
+      throw new Error(`SumUp-Fehler (${res.status})`);
+    }
+    const json: any = await res.json().catch(() => ({}));
+    return { payments: freshSumupPayments(json?.items, now) };
+  });
+
+export const sumupPaymentReceipt = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: SumupPayment) =>
+    z
+      .object({
+        id: z.string().min(4).max(128).regex(/^[A-Za-z0-9-]+$/),
+        amount: z.number().positive(),
+        currency: z.string().min(3).max(3),
+        timestamp: z.string().max(64),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const { apiKey, merchantCode } = getReadConfig();
+    const res = await fetch(
+      `${SUMUP_BASE}/v2.1/merchants/${merchantCode}/transactions?id=${encodeURIComponent(data.id)}`,
+      { headers: { Authorization: `Bearer ${apiKey}` } },
+    );
+    // Ohne Details trotzdem drucken: Betrag und Zeit sind aus der Liste bekannt.
+    const tx: any = res.ok ? await res.json().catch(() => ({})) : {};
+    return cardReceiptFromSumup(tx ?? {}, data);
   });

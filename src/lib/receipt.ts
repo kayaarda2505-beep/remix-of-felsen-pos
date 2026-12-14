@@ -432,6 +432,7 @@ export type CardReceiptInfo = {
   timestamp?: string;
   merchantCode?: string;
   tableName?: string;
+  title?: string;
 };
 
 export function buildCardReceipt(info: CardReceiptInfo, s: ReceiptSettings): ReceiptPayload {
@@ -443,7 +444,7 @@ export function buildCardReceipt(info: CardReceiptInfo, s: ReceiptSettings): Rec
   lines.push({ text: "8048 Altstetten", align: "center", bold: true });
   lines.push({ text: "" });
   lines.push({ text: "KARTEN-BELEG", align: "center", bold: true });
-  lines.push({ text: "Händlerbeleg", align: "center" });
+  lines.push({ text: info.title ?? "Händlerbeleg", align: "center" });
   lines.push({ separator: true });
 
   lines.push({ cols: ["Datum", info.timestamp ? new Date(info.timestamp).toLocaleString("de-CH") : nowStr()] });
