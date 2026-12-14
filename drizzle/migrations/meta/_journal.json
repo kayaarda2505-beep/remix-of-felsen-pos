@@ -113,6 +113,13 @@
       "when": 1797263233903,
       "tag": "0015_sumup_printed_policy_tuning",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797263869832,
+      "tag": "0016_dining_tables_staff_read",
+      "breakpoints": true
     }
   ]
 }
