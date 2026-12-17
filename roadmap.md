@@ -11,3 +11,4 @@
 - [x] Ausgaben: manuelle Umsätze nach Herkunft erfassen, Restaurant-Ausgabenkategorien filtern; bisherigen Umsatzbereich unverändert lassen.
 
 - [x] Drei Spezialgerichte zu CHF 30 im Service/QR ergänzt, ohne Desserts; vier Beilagen, maximal zwei auswählen; Tests und QR-Auswahl geprüft.
+- [x] Tiramisù und Panna cotta mit den hinterlegten Preisen im Service/QR aktiviert und nach den Spezialgerichten platziert.
