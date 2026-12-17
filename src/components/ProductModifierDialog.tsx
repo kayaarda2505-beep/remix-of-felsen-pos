@@ -5,6 +5,7 @@ import { useProducts, type ModifierGroup, type Product } from "@/hooks/use-produ
 import { PIZZA_TOPPINGS, isPizzaItem, toppingPrice } from "@/lib/pizza-toppings";
 import { qrProductImage } from "@/lib/qr-product-images";
 import { Button } from "@/components/ui/button";
+import { selectionFull, toggleModifier } from "@/lib/modifier-selection";
 
 const DEFAULT_MODIFIER_GROUPS: ModifierGroup[] = [
   {
@@ -68,11 +69,7 @@ export function ProductModifierDialog({
   }, [open, product?.id]);
 
   const toggle = (m: string, group?: ModifierGroup) =>
-    setMods((prev) => {
-      if (!isLunchMenu || !group) return prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m];
-      const otherChoices = group.items.map((item) => item.price_delta ? `${item.label} (+CHF ${item.price_delta.toFixed(2)})` : item.label);
-      return [...prev.filter((choice) => !otherChoices.includes(choice)), ...(prev.includes(m) ? [] : [m])];
-    });
+    setMods((prev) => toggleModifier(prev, m, group, isLunchMenu && !group?.max_selections));
 
   const toggleRemoved = (name: string) =>
     setRemovedSides((prev) => (prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]));
@@ -259,11 +256,13 @@ export function ProductModifierDialog({
                           return (
                             <button
                               key={item.label}
-                              onClick={() => toggle(label)}
+                              onClick={() => toggle(label, group)}
+                              aria-pressed={active}
+                              disabled={selectionFull(mods, group, label)}
                               className={`px-3.5 py-2 rounded-full text-sm font-medium border transition-all tap-highlight-none active:scale-95 ${
                                 active
                                   ? "bg-accent text-accent-foreground border-accent shadow-[var(--shadow-gold)]"
-                                  : "glass border-border/40 text-muted-foreground hover:text-foreground"
+                                  : "glass border-border/40 text-muted-foreground hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
                               }`}
                             >
                               {active && <Check className="w-3 h-3 inline mr-1 -mt-0.5" />}

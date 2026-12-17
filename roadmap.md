@@ -9,3 +9,5 @@
 - [x] Reports: „Beleg bearbeiten“ – Artikel nachträglich hinzufügen/entfernen/Menge ändern, Zahlung optional anpassen.
 - [x] Tischbestellungen: gegenseitige Küchen-/Pizzahinweise und Pizzabrot-Bon ab 14 Uhr Schweizer Zeit.
 - [x] Ausgaben: manuelle Umsätze nach Herkunft erfassen, Restaurant-Ausgabenkategorien filtern; bisherigen Umsatzbereich unverändert lassen.
+
+- [x] Drei Spezialgerichte zu CHF 30 im Service/QR ergänzt, ohne Desserts; vier Beilagen, maximal zwei auswählen; Tests und QR-Auswahl geprüft.

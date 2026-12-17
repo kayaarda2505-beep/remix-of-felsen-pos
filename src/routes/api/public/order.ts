@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { validModifierLimits } from "@/lib/modifier-selection";
+import type { ModifierGroup } from "@/hooks/use-products";
 
 const Schema = z.object({
   qr_token: z.string().min(4).max(64),
@@ -39,6 +41,18 @@ export const Route = createFileRoute("/api/public/order")({
           .maybeSingle();
         if (tErr) return new Response(tErr.message, { status: 500 });
         if (!table) return new Response("QR-Code ungültig", { status: 404 });
+
+        const { data: products, error: productError } = await supabaseAdmin
+          .from("products").select("id,modifier_groups")
+          .in("id", payload.items.map((item) => item.product_id));
+        if (productError) return new Response("Beilagenauswahl konnte nicht geprüft werden", { status: 500 });
+        for (const item of payload.items) {
+          const product = products?.find((product) => product.id === item.product_id);
+          const groups = Array.isArray(product?.modifier_groups) ? product.modifier_groups as unknown as ModifierGroup[] : [];
+          if (!validModifierLimits(item.modifiers ?? [], groups)) {
+            return new Response("Maximal zwei Beilagen pro Gericht auswählen", { status: 400 });
+          }
+        }
 
         // Find an existing open order for this table or create one
         const { data: existing } = await supabaseAdmin

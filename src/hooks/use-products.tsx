@@ -16,6 +16,7 @@ export interface ModifierItem {
 export interface ModifierGroup {
   label: string;
   multi?: boolean;
+  max_selections?: number;
   items: ModifierItem[];
 }
 
