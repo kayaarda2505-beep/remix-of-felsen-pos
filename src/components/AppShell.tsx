@@ -30,7 +30,7 @@ import { PiratinoLogo } from "./PiratinoLogo";
 import { SpotifyPlayer } from "./SpotifyPlayer";
 import { supabase } from "@/integrations/supabase/client";
 import { getAgentPrinters, isDesktopApp, printReceipt, type PrinterConfig } from "@/lib/printer-bridge";
-import { printBill, routeForCategory, routeForItem, hasPrinterType } from "@/lib/receipt";
+import { routeForCategory, routeForItem, hasPrinterType } from "@/lib/receipt";
 import { SpotifyBarSpeakerProvider } from "@/components/SpotifyBarSpeaker";
 import { UrgentAlertOverlay, pushUrgentAlert, playUrgentRing } from "@/components/UrgentAlert";
 import { StationPrintHub } from "@/components/StationPrintHub";
@@ -87,41 +87,6 @@ async function autoPrintServiceCall(r: any) {
     }
   } catch (e: any) {
     toast.error("Service-Bon nicht gedruckt", { description: e?.message ?? "Druckfehler" });
-  }
-}
-
-async function autoPrintPaidBill(r: any) {
-  if (!isDesktopApp()) return;
-  try {
-    const { data: printers } = await supabase
-      .from("printers")
-      .select("id, name, type, ip_address, port")
-      .eq("active", true);
-    if (!printers?.length) return;
-
-    let items: Array<{ product_name: string; qty: number; unit_price: number; modifiers?: string[] }> = [];
-    if (r.order_id) {
-      const { data: oi } = await supabase
-        .from("order_items")
-        .select("product_name, qty, unit_price, modifiers")
-        .eq("order_id", r.order_id);
-      items = (oi ?? []).map((it: any) => ({
-        product_name: it.product_name,
-        qty: Number(it.qty),
-        unit_price: Number(it.unit_price),
-        modifiers: it.modifiers ?? [],
-      }));
-    }
-
-    await printBill({
-      printers: printers as any,
-      tableName: r.table_name ?? "?",
-      items,
-      total: Number(r.amount ?? 0),
-      paymentMethod: "Online (Stripe)",
-    });
-  } catch (e) {
-    console.warn("Auto-print Stripe-Bon fehlgeschlagen", e);
   }
 }
 
@@ -391,8 +356,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               duration: 15000,
             });
 
-            // Bon automatisch drucken (nur Desktop)
-            void autoPrintPaidBill(r);
+            // Den Bon druckt SumupReceiptHub (auch nachträglich nach einem Ausfall).
             return;
           }
 

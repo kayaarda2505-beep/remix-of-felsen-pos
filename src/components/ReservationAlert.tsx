@@ -111,9 +111,18 @@ export function ReservationAlert() {
         .eq("id", r.id).is("accepted_at", null);
       if (error) throw error;
       setQueue((q) => q.filter((x) => x.id !== r.id));
-      const err = await printRequest(r);
-      if (err) toast.error(`Druck: ${err}`);
-      else toast.success(`${kindLabel(r.kind)} angenommen — Bon wird gedruckt`);
+      const print = async () => {
+        const err = await printRequest(r).catch((e: unknown) => (e instanceof Error ? e.message : "Druckfehler"));
+        if (err) {
+          // Angenommen ist angenommen – der Bon darf trotzdem nicht verloren gehen.
+          toast.error(`${kindLabel(r.kind)} ${r.name ?? ""} nicht gedruckt`, {
+            description: err,
+            duration: Infinity,
+            action: { label: "Nochmal drucken", onClick: () => void print() },
+          });
+        } else toast.success(`${kindLabel(r.kind)} angenommen — Bon wird gedruckt`);
+      };
+      await print();
     } catch (e: any) {
       toast.error(e?.message ?? "Annehmen fehlgeschlagen");
     } finally {

@@ -124,6 +124,7 @@ export function WebOrderAlert() {
         phone: o.contact_phone,
         note: o.delivery_note,
       } : undefined;
+      const print = async () => {
       const billError = await printBill({
         printers: (printers ?? []) as any,
         tableName: isDelivery ? "Lieferung" : o.contact_name ?? "Website",
@@ -152,8 +153,15 @@ export function WebOrderAlert() {
             }
           : {}),
       });
-      if (billError) toast.error(`Quittung: ${billError}`);
-      else toast.success("Bestellung angenommen — zwei Quittungen werden gedruckt");
+      if (billError) {
+        toast.error(`Quittung ${o.contact_name ?? "Website"} nicht gedruckt`, {
+          description: billError,
+          duration: Infinity,
+          action: { label: "Nochmal drucken", onClick: () => void print() },
+        });
+      } else toast.success("Bestellung angenommen — zwei Quittungen werden gedruckt");
+      };
+      await print();
     } catch (e: any) {
       toast.error(e?.message ?? "Annehmen fehlgeschlagen");
     } finally {
