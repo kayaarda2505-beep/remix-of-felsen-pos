@@ -192,7 +192,7 @@ export const sumupRecentPayments = createServerFn({ method: "POST" })
     const oldest = new Date(now.getTime() - SUMUP_PRINT_WINDOW_MS).toISOString();
     const url =
       `${SUMUP_BASE}/v2.1/merchants/${merchantCode}/transactions/history` +
-      `?limit=30&order=descending&statuses[]=SUCCESSFUL&oldest_time=${encodeURIComponent(oldest)}`;
+      `?limit=100&order=descending&statuses[]=SUCCESSFUL&oldest_time=${encodeURIComponent(oldest)}`;
     const res = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } });
     if (!res.ok) {
       console.error("SumUp history failed", res.status, (await res.text()).slice(0, 300));

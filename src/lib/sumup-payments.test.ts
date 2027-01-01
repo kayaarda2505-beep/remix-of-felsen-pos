@@ -8,13 +8,16 @@ const tx = (over: Record<string, unknown>) => ({
 });
 
 describe("freshSumupPayments", () => {
-  it("keeps a successful payment from the last 10 minutes", () => {
+  it("keeps a successful payment that just came in", () => {
     expect(freshSumupPayments([tx({})], now)).toEqual([
       { id: "a", amount: 11, currency: "CHF", timestamp: "2026-12-14T15:44:00Z" },
     ]);
   });
+  it("catches up a payment missed during an outage on the same day", () => {
+    expect(freshSumupPayments([tx({ timestamp: "2026-12-14T12:45:00Z" })], now)).toHaveLength(1);
+  });
   it("never prints an old backlog", () => {
-    expect(freshSumupPayments([tx({ timestamp: "2026-12-14T15:34:59Z" })], now)).toEqual([]);
+    expect(freshSumupPayments([tx({ timestamp: "2026-12-13T15:45:00Z" })], now)).toEqual([]);
     expect(freshSumupPayments([tx({ timestamp: "2026-07-26T00:05:03Z" })], now)).toEqual([]);
   });
   it("skips failed payments and refunds", () => {

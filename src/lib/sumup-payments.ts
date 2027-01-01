@@ -1,7 +1,11 @@
 import type { CardReceiptInfo } from "@/lib/receipt";
 
-/** Nur Zahlungen der letzten 10 Minuten werden automatisch gedruckt – nie ein alter Rückstand. */
-export const SUMUP_PRINT_WINDOW_MS = 10 * 60_000;
+/**
+ * Zahlungen der letzten 12 Stunden werden automatisch gedruckt. So werden Belege nach einem
+ * Ausfall (Cloud pausiert, Drucker-PC aus) nachgeholt, aber nie ein tagealter Rückstand.
+ * Doppeldrucke verhindert sumup_printed_transactions.
+ */
+export const SUMUP_PRINT_WINDOW_MS = 12 * 60 * 60_000;
 
 export type SumupPayment = {
   id: string;
