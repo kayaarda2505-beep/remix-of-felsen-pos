@@ -141,6 +141,9 @@ const DEFAULT_SETTINGS: ReceiptSettings = {
   vatIncluded: true,
 };
 
+// Abholung (Take Away) wird mit dem reduzierten Schweizer Satz besteuert.
+export const TAKEAWAY_VAT_RATE = 2.6;
+
 let cached: ReceiptSettings | null = null;
 let cacheAt = 0;
 
@@ -268,6 +271,7 @@ export function buildBill(opts: {
   interim?: boolean;
   paymentMethod?: string | null;
   settings?: ReceiptSettings;
+  vatRate?: number;          // überschreibt s.vatRate, z.B. 2.6 bei Abholung
   orderNo?: string;
   title?: string;            // z.B. "LIEFERSCHEIN"
   qrUrl?: string;            // eigener QR-Code (statt Google-Bewertung)
@@ -278,6 +282,7 @@ export function buildBill(opts: {
   scheduledFor?: string | null;
 }): ReceiptPayload {
   const s = opts.settings ?? DEFAULT_SETTINGS;
+  const vatRate = opts.vatRate ?? s.vatRate;
   const cur = s.currency;
   const lines: ReceiptPayload["lines"] = [];
 
@@ -359,11 +364,11 @@ export function buildBill(opts: {
   }
 
   // MWST-Aufschlüsselung (inkl.)
-  if (s.vatRate > 0 && s.vatIncluded) {
-    const net = opts.total / (1 + s.vatRate / 100);
+  if (vatRate > 0 && s.vatIncluded) {
+    const net = opts.total / (1 + vatRate / 100);
     const vat = opts.total - net;
     if (!opts.compact) lines.push({ text: "" });
-    lines.push({ cols: [`MWST inkl. ${s.vatRate.toFixed(1)}%`, `${cur} ${fmt(vat)}`] });
+    lines.push({ cols: [`MWST inkl. ${vatRate.toFixed(1)}%`, `${cur} ${fmt(vat)}`] });
     lines.push({ cols: ["Netto", `${cur} ${fmt(net)}`] });
   }
 
@@ -685,6 +690,7 @@ export function buildReprintBillOpts(opts: {
     note: isTakeaway ? (order.delivery_note ?? null) : null,
     orderNo,
     scheduledFor: isTakeaway ? (order.scheduled_for ?? null) : null,
+    ...(isTakeaway ? { vatRate: TAKEAWAY_VAT_RATE } : {}),
   };
 }
 
@@ -706,6 +712,7 @@ export async function printBill(opts: {
   scheduledFor?: string | null;
   copies?: number;
   orderNo?: string;
+  vatRate?: number;
 }): Promise<string | null> {
   let billPrinter: PrinterConfig | undefined =
     opts.printers.find((p) => hasPrinterType(p, "rechnung")) ??

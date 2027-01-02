@@ -29,7 +29,7 @@ import { geocodeCustomers } from "@/lib/geo.functions";
 import { DELIVERY_MENU, type DeliveryMenuItem } from "@/lib/delivery-menu";
 import { takeawayPrice } from "@/lib/takeaway-pricing";
 import { PIZZA_TOPPINGS, isPizzaItem, toppingPrice } from "@/lib/pizza-toppings";
-import { printBill, printOrderToStations, type ReceiptItem } from "@/lib/receipt";
+import { printBill, printOrderToStations, TAKEAWAY_VAT_RATE, type ReceiptItem } from "@/lib/receipt";
 import { isAutoPrintEnabled, isDesktopApp } from "@/lib/printer-bridge";
 import { sendOrderReceivedSms } from "@/lib/order-sms.functions";
 import { searchStreets } from "@/lib/addresses.functions";
@@ -351,6 +351,7 @@ function Lieferung() {
             paymentMethod: method === "cash" ? "Bar" : "Karte",
             note: order.delivery_note ?? null,
             orderNo: order.order_number != null ? String(order.order_number) : undefined,
+            vatRate: TAKEAWAY_VAT_RATE,
           });
           if (err) toast.error(`Druck: ${err}`);
         } catch (e) {
@@ -548,6 +549,7 @@ function Lieferung() {
              orderNo: order.order_number != null ? String(order.order_number) : undefined,
              interim: true,
             title: isTakeaway ? "TAKEAWAY" : "LIEFERSCHEIN",
+            vatRate: isTakeaway ? TAKEAWAY_VAT_RATE : undefined,
             footerNote: isTakeaway
               ? `Offen — bei Abholung kassieren · ca. ${eta} Min.`
               : pay === "cash"

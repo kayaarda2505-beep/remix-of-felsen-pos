@@ -48,3 +48,39 @@ describe("Kundenquittung Layout", () => {
     expect(line?.bold).toBe(true);
   });
 });
+
+import { buildReprintBillOpts, TAKEAWAY_VAT_RATE } from "./receipt";
+
+describe("MwSt-Satz nach Kanal", () => {
+  const vatLabels = (opts: Parameters<typeof buildBill>[0]) =>
+    buildBill(opts).lines
+      .filter((l) => "cols" in l && (l.cols?.[0] ?? "").startsWith("MWST"))
+      .map((l) => (l as { cols: string[] }).cols[0]);
+
+  it("Abholung rechnet 2.6 %", () => {
+    expect(vatLabels({ tableName: "Takeaway", total: 100, items: [], vatRate: TAKEAWAY_VAT_RATE }))
+      .toEqual(["MWST inkl. 2.6%"]);
+  });
+
+  it("Restaurant bleibt bei 8.1 %", () => {
+    expect(vatLabels({ tableName: "Tisch 1", total: 100, items: [] })).toEqual(["MWST inkl. 8.1%"]);
+  });
+
+  it("Nachdruck einer Takeaway-Bestellung nutzt 2.6 %", () => {
+    const o = buildReprintBillOpts({
+      order: { id: "x", order_type: "takeaway" },
+      items: [],
+      payments: [{ method: "cash", amount: 100, tip: 0 }],
+    });
+    expect(o.vatRate).toBe(2.6);
+  });
+
+  it("Nachdruck einer Restaurant-Bestellung nutzt keinen eigenen Satz", () => {
+    const o = buildReprintBillOpts({
+      order: { id: "x", order_type: "dine_in" },
+      items: [],
+      payments: [{ method: "cash", amount: 100, tip: 0 }],
+    });
+    expect(o.vatRate).toBeUndefined();
+  });
+});

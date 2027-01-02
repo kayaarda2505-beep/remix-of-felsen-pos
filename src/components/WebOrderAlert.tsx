@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Globe, Check } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { printBill } from "@/lib/receipt";
+import { printBill, TAKEAWAY_VAT_RATE } from "@/lib/receipt";
 import alarmAsset from "@/assets/piratino-bestell-alarm.wav.asset.json";
 
 type WebOrder = {
@@ -141,6 +141,7 @@ export function WebOrderAlert() {
         total: Number(o.total ?? 0),
         interim: true,
         title: "WEBSITE",
+        vatRate: isDelivery ? undefined : TAKEAWAY_VAT_RATE,
         scheduledFor: o.scheduled_for ?? null,
         compact: true,
         copies: 2,

@@ -33,7 +33,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProducts, type Product } from "@/hooks/use-products";
 import { supabase } from "@/integrations/supabase/client";
 import { ProductModifierDialog, type ProductCustomization } from "@/components/ProductModifierDialog";
-import { printBill, type ReceiptItem } from "@/lib/receipt";
+import { printBill, TAKEAWAY_VAT_RATE, type ReceiptItem } from "@/lib/receipt";
 import { isDesktopApp, type PrinterConfig } from "@/lib/printer-bridge";
 
 export const Route = createFileRoute("/pos")({
@@ -466,6 +466,7 @@ function POS() {
           tip: effectiveTip,
           paymentMethod: method,
           orderNo: order.order_number != null ? String(order.order_number) : undefined,
+          vatRate: takeaway ? TAKEAWAY_VAT_RATE : undefined,
         });
         if (err) toast.error(`Druck: ${err}`);
       }
@@ -545,6 +546,7 @@ function POS() {
       tip,
       interim: true,
       orderNo: isTab && activeOrder?.order_number != null ? String(activeOrder.order_number) : undefined,
+      vatRate: !isTab && takeaway ? TAKEAWAY_VAT_RATE : undefined,
     });
     if (err) toast.error(`Druck: ${err}`);
   };
