@@ -33,6 +33,7 @@ vi.mock("@/lib/receipt", () => ({
   printBill: h.printBill,
   printCardReceipt: h.printCard,
   hasPrinterType: () => true,
+  TAKEAWAY_VAT_RATE: 2.6,
 }));
 vi.mock("@/assets/piratino-bestell-alarm.wav.asset.json", () => ({ default: { url: "" } }));
 vi.mock("@/integrations/supabase/client", () => {
@@ -108,6 +109,17 @@ it("prints a missed online payment once, even while SumUp is down", async () => 
   await run(30_000);
   expect(h.printBill).toHaveBeenCalledTimes(1);
   expect(h.printBill.mock.calls[0]?.[0].total).toBe(30);
+});
+
+it("prints an online takeaway payment with the reduced VAT rate", async () => {
+  h.sumupDown = true;
+  h.tables["payment_requests"] = [
+    { id: "s2", order_id: "o2", table_name: "Takeaway", amount: 25, created_at: "2027-01-01T17:00:00Z" },
+  ];
+  h.tables["orders"] = [{ id: "o2", order_type: "takeaway" }];
+  render(<SumupReceiptHub />);
+  await run(30_000);
+  expect(h.printBill.mock.calls[0]?.[0].vatRate).toBe(2.6);
 });
 
 it("offers to print an accepted reservation again when the print failed", async () => {

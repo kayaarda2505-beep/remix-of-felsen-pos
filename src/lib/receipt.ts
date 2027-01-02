@@ -746,6 +746,7 @@ export async function printBill(opts: {
 export type DailyReportData = {
   rangeLabel: string;            // "Heute · Mittwoch, 17.06.2026" o.ä.
   revenue: number;
+  takeawayRevenue?: number;  // Umsatz mit reduziertem Satz (Abholung)
   tipTotal?: number;
   expenseTotal: number;
   feeTotal: number;
@@ -816,13 +817,23 @@ export function buildDailyReport(d: DailyReportData, s: ReceiptSettings): Receip
     size: "double-h",
   });
 
-  // MWST inkl. (auf Umsatz)
+  // MWST inkl. (auf Umsatz) – Take Away mit reduziertem Satz
   if (s.vatRate > 0 && s.vatIncluded && d.revenue > 0) {
-    const net = d.revenue / (1 + s.vatRate / 100);
-    const vat = d.revenue - net;
+    const takeaway = Math.min(Math.max(0, Number(d.takeawayRevenue ?? 0)), d.revenue);
+    const normal = d.revenue - takeaway;
+    let vatTotal = 0;
     lines.push({ text: "" });
-    lines.push({ cols: [`MWST inkl. ${s.vatRate.toFixed(1)}%`, `${cur} ${fmt(vat)}`] });
-    lines.push({ cols: ["Umsatz netto", `${cur} ${fmt(net)}`] });
+    if (normal > 0) {
+      const net = normal / (1 + s.vatRate / 100);
+      vatTotal += normal - net;
+      lines.push({ cols: [`MWST inkl. ${s.vatRate.toFixed(1)}%`, `${cur} ${fmt(normal - net)}`] });
+    }
+    if (takeaway > 0) {
+      const net = takeaway / (1 + TAKEAWAY_VAT_RATE / 100);
+      vatTotal += takeaway - net;
+      lines.push({ cols: [`MWST inkl. ${TAKEAWAY_VAT_RATE.toFixed(1)}% (Take Away)`, `${cur} ${fmt(takeaway - net)}`] });
+    }
+    lines.push({ cols: ["Umsatz netto", `${cur} ${fmt(d.revenue - vatTotal)}`] });
   }
 
   lines.push({ separator: true });

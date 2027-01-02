@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 
 const VAT = 8.1;
+const VAT_TAKEAWAY = 2.6; // Abholung läuft mit dem reduzierten Satz
 const BUSINESS = ["Piratino Pizzeria", "Badenerstrasse 696", "8048 Zürich-Altstetten"];
 
 type Closing = { id: string; z_number: number; period_start: string; period_end: string; closed_by: string | null };
@@ -33,6 +34,9 @@ async function loadData(from: string, to: string) {
   for (const k of Object.keys(AREA)) areas[k] = { count: 0, total: 0 };
   for (const x of valid) { const a = (areas[x.order_type] ??= { count: 0, total: 0 }); a.count++; a.total += Number(x.total); }
   const gross = valid.reduce((s, x) => s + Number(x.total), 0);
+  const takeawayGross = valid.filter((x) => x.order_type === "takeaway").reduce((s, x) => s + Number(x.total), 0);
+  const vatNormal = gross - takeawayGross - (gross - takeawayGross) / (1 + VAT / 100);
+  const vatTakeaway = takeawayGross - takeawayGross / (1 + VAT_TAKEAWAY / 100);
   const methods: Record<string, { count: number; total: number }> = {};
   let tips = 0;
   for (const x of p) {
@@ -56,7 +60,7 @@ async function loadData(from: string, to: string) {
     r.tips += Number(x.tip ?? 0);
   }
   return {
-    areas, gross, vat: gross - gross / (1 + VAT / 100), methods, tips, paidTotal, open: Math.max(0, gross - paidTotal),
+    areas, gross, vat: vatNormal + vatTakeaway, vatNormal, vatTakeaway, methods, tips, paidTotal, open: Math.max(0, gross - paidTotal),
     cash: (methods["Bar"]?.total ?? 0) + 0, orderCount: valid.length,
     cancelled: { count: cancelled.length, total: cancelled.reduce((s, x) => s + Number(x.total), 0) },
     cats: Object.entries(cats).sort((a, b) => b[1] - a[1]), users: Object.entries(users).sort((a, b) => b[1].total - a[1].total),
@@ -83,7 +87,8 @@ function ZReport({ d, z, from, to, by }: { d: Data; z: string; from: string; to:
       {Object.entries(d.areas).map(([k, a]) => <Row key={k} l={`${AREA[k] ?? k} (${a.count})`} r={chf(a.total)} />)}
       <hr />
       <Row l="TOTAL BRUTTO CHF" r={chf(d.gross)} b />
-      <Row l={`MWST ${VAT}% inkl.`} r={chf(d.vat)} />
+      <Row l={`MWST ${VAT}% inkl.`} r={chf(d.vatNormal)} />
+      {d.vatTakeaway > 0.005 && <Row l={`MWST ${VAT_TAKEAWAY}% inkl. (Take Away)`} r={chf(d.vatTakeaway)} />}
       <Row l="Total Netto" r={chf(d.gross - d.vat)} />
       <hr />
       <div className="b">ZAHLUNGSARTEN</div>

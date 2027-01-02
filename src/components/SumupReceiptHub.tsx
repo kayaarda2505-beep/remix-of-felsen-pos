@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { isAutoPrintEnabled, isDesktopApp, pingPrintAgent } from "@/lib/printer-bridge";
-import { printBill, printCardReceipt } from "@/lib/receipt";
+import { printBill, printCardReceipt, TAKEAWAY_VAT_RATE } from "@/lib/receipt";
 import { sumupPaymentReceipt, sumupRecentPayments } from "@/lib/sumup.functions";
 import { SUMUP_PRINT_WINDOW_MS } from "@/lib/sumup-payments";
 
@@ -102,6 +102,15 @@ export function SumupReceiptHub() {
                 .eq("order_id", p.order_id)
             : { data: [], error: null };
           if (itemsError) throw itemsError;
+          // Abholung wird mit dem reduzierten Satz gedruckt.
+          let orderType: string | null = null;
+          if (p.order_id) {
+            const { data: ord } = await supabase
+              .from("orders")
+              .select("order_type")
+              .eq("id", p.order_id);
+            orderType = ord?.[0]?.order_type ?? null;
+          }
           return printBill({
             printers: await activePrinters(),
             tableName: p.table_name ?? "?",
@@ -115,6 +124,7 @@ export function SumupReceiptHub() {
             })),
             total: Number(p.amount),
             paymentMethod: "Online (Stripe)",
+            vatRate: orderType === "takeaway" ? TAKEAWAY_VAT_RATE : undefined,
           });
         });
       }

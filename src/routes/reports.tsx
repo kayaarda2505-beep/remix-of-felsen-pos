@@ -389,6 +389,9 @@ function Auswertung() {
     let cash = 0, card = 0, twint = 0, other = 0, tips = 0, cashTips = 0;
     let cashCount = 0, cardCount = 0;
     const byOrder = new Map<string, { amount: number; tip: number; cashAmount: number; cashTip: number; byMethod: Map<string, { amount: number; tip: number }> }>();
+    const orderTypeById = new Map<string, string>();
+    for (const o of reportOrders as any[]) if (o?.id) orderTypeById.set(o.id, String(o.order_type ?? ""));
+    let takeaway = 0;
     const addMethodRevenue = (method: string, amount: number) => {
       if (method === "cash") cash += amount;
       else if (method === "card_terminal" || method === "stripe" || method === "apple_pay" || method === "google_pay") card += amount;
@@ -400,6 +403,7 @@ function Auswertung() {
       const tip = Number(p.tip ?? 0);
       tips += tip;
       addMethodRevenue(p.method, amt);
+      if (p.order_id && orderTypeById.get(p.order_id) === "takeaway") takeaway += amt;
       if (p.method === "cash") { cashTips += tip; cashCount++; }
       else if (p.method === "card_terminal" || p.method === "stripe" || p.method === "apple_pay" || p.method === "google_pay") { cardCount++; }
       if (p.order_id) {
@@ -450,9 +454,10 @@ function Auswertung() {
         const inferredTip = itemTotal > 0 ? Math.max(0, +(orderTotal - itemTotal).toFixed(2)) : 0;
         other += orderTotal;
         tips += inferredTip;
+        if (o.order_type === "takeaway") takeaway += orderTotal;
       }
     }
-    return { cash, card, twint, other, tips, cashTips, cashCount, cardCount };
+    return { cash, card, twint, other, tips, cashTips, cashCount, cardCount, takeawayRevenue: takeaway };
   }, [payments, reportOrders, itemTotalsByOrder, isoFrom, isoToNext]);
 
 
@@ -728,6 +733,7 @@ function Auswertung() {
       data: {
         rangeLabel: `${presetLabel} · ${rangeLabel}`,
         revenue,
+        takeawayRevenue: paymentBreakdown.takeawayRevenue,
         tipTotal: paymentBreakdown.tips,
         expenseTotal,
         feeTotal,

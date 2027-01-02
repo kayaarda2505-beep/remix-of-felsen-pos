@@ -12,3 +12,4 @@
 
 - [x] Drei Spezialgerichte zu CHF 30 im Service/QR ergänzt, ohne Desserts; vier Beilagen, maximal zwei auswählen; Tests und QR-Auswahl geprüft.
 - [x] Tiramisù und Panna cotta mit den hinterlegten Preisen im Service/QR aktiviert und nach den Spezialgerichten platziert.
+- [x] MwSt: Abholung mit 2.6 % auf Quittungen und im Z-Bericht getrennt vom Restaurant-Satz 8.1 %.
